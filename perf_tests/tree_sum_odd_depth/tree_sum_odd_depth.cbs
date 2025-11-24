@@ -1,0 +1,91 @@
+#include "bishengc_safety.hbs"
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+owned struct Node;
+void free_node(Node *owned node);
+Node *owned new_node(int val);
+void insert_random(Node *borrow root, Node *owned node);
+int random_value(void);
+owned struct Node {
+public:
+  int val;
+  Node *owned lhs;
+  Node *owned rhs;
+
+  ~Node(Node this) {
+    free_node(this.lhs);
+    free_node(this.rhs);
+  }
+};
+
+long long sum_depth_parity(const Node *borrow node, int depth, int parity) {
+  if (node == nullptr)
+    return 0;
+  long long add = (depth % 2 == parity) ? node->val : 0;
+  const Node *borrow left = &const * node->lhs;
+  const Node *borrow right = &const * node->rhs;
+  return add + sum_depth_parity(left, depth + 1, parity)
+             + sum_depth_parity(right, depth + 1, parity);
+}
+
+void free_node(Node *owned node) {
+  if (node == nullptr)
+    return;
+  Node tmp = *node;
+  safe_free((void *owned)node);
+}
+
+Node *owned new_node(int val) {
+  return safe_malloc((Node){.val = val, .lhs = nullptr, .rhs = nullptr});
+}
+
+void insert_random(Node *borrow root, Node *owned node) {
+  Node *borrow current = root;
+  while (1) {
+    int dir = rand() & 1;
+    if (dir == 0) {
+      if (current->lhs == nullptr) {
+        current->lhs = node;
+        return;
+      }
+      current = &mut * current->lhs;
+    } else {
+      if (current->rhs == nullptr) {
+        current->rhs = node;
+        return;
+      }
+      current = &mut * current->rhs;
+    }
+  }
+}
+
+int random_value(void) {
+  return (int)(rand() - RAND_MAX / 2);
+}
+
+unsafe int main(void) {
+  const int node_count = 5000;
+  const int passes = 10000;
+  srand((unsigned int)time(NULL) + 12);
+
+  Node *owned root = new_node(random_value());
+  for (int i = 1; i < node_count; i++) {
+    Node *owned node = new_node(random_value());
+    insert_random(&mut * root, node);
+  }
+
+  clock_t start = clock();
+  const Node *borrow view = &const * root;
+  long long total = 0;
+  for (int i = 0; i < passes; i++) {
+    total = sum_depth_parity(view, 0, 1);
+  }
+  clock_t end = clock();
+  double elapsed = (double)(end - start) / CLOCKS_PER_SEC;
+  printf("tree_sum_odd_depth: nodes=%d passes=%d sum=%lld time=%.3f s\n",
+         node_count, passes, total, elapsed);
+  free_node(root);
+  return 0;
+}

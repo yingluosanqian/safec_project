@@ -1,0 +1,104 @@
+#include "bishengc_safety.hbs"
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+owned struct Node;
+void free_node(Node *owned node);
+Node *owned new_node(int val);
+void insert_random(Node *borrow root, Node *owned node);
+int random_value(void);
+owned struct Node {
+public:
+  int val;
+  Node *owned lhs;
+  Node *owned rhs;
+
+  ~Node(Node this) {
+    free_node(this.lhs);
+    free_node(this.rhs);
+  }
+};
+
+int max_path_sum_helper(const Node *borrow node, int *borrow best) {
+  if (node == nullptr)
+    return 0;
+  const Node *borrow left = &const * node->lhs;
+  const Node *borrow right = &const * node->rhs;
+  int left_gain = max_path_sum_helper(left, best);
+  int right_gain = max_path_sum_helper(right, best);
+  if (left_gain < 0)
+    left_gain = 0;
+  if (right_gain < 0)
+    right_gain = 0;
+  int local = node->val + left_gain + right_gain;
+  if (local > *best)
+    *best = local;
+  return node->val + (left_gain > right_gain ? left_gain : right_gain);
+}
+
+int max_path_sum(const Node *borrow node) {
+  int best = -2147483648;
+  max_path_sum_helper(node, &mut best);
+  return best;
+}
+
+void free_node(Node *owned node) {
+  if (node == nullptr)
+    return;
+  Node tmp = *node;
+  safe_free((void *owned)node);
+}
+
+Node *owned new_node(int val) {
+  return safe_malloc((Node){.val = val, .lhs = nullptr, .rhs = nullptr});
+}
+
+void insert_random(Node *borrow root, Node *owned node) {
+  Node *borrow current = root;
+  while (1) {
+    int dir = rand() & 1;
+    if (dir == 0) {
+      if (current->lhs == nullptr) {
+        current->lhs = node;
+        return;
+      }
+      current = &mut * current->lhs;
+    } else {
+      if (current->rhs == nullptr) {
+        current->rhs = node;
+        return;
+      }
+      current = &mut * current->rhs;
+    }
+  }
+}
+
+int random_value(void) {
+  return (int)(rand() - RAND_MAX / 2);
+}
+
+unsafe int main(void) {
+  const int node_count = 5000;
+  const int passes = 10000;
+  srand((unsigned int)time(NULL) + 30);
+
+  Node *owned root = new_node(random_value());
+  for (int i = 1; i < node_count; i++) {
+    Node *owned node = new_node(random_value());
+    insert_random(&mut * root, node);
+  }
+
+  clock_t start = clock();
+  const Node *borrow view = &const * root;
+  int best = 0;
+  for (int i = 0; i < passes; i++) {
+    best = max_path_sum(view);
+  }
+  clock_t end = clock();
+  double elapsed = (double)(end - start) / CLOCKS_PER_SEC;
+  printf("tree_max_path_sum: nodes=%d passes=%d best=%d time=%.3f s\n",
+         node_count, passes, best, elapsed);
+  free_node(root);
+  return 0;
+}

@@ -1,0 +1,94 @@
+#include "bishengc_safety.hbs"
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+owned struct Node;
+void free_node(Node *owned node);
+Node *owned new_node(int val);
+void insert_random(Node *borrow root, Node *owned node);
+int random_value(void);
+owned struct Node {
+public:
+  int val;
+  Node *owned lhs;
+  Node *owned rhs;
+
+  ~Node(Node this) {
+    free_node(this.lhs);
+    free_node(this.rhs);
+  }
+};
+int count_path_sum_exceed(const Node *borrow node, long long acc, long long limit) {
+  if (node == nullptr)
+    return 0;
+  acc += node->val;
+  const Node *borrow left = &const * node->lhs;
+  const Node *borrow right = &const * node->rhs;
+  if (left == nullptr && right == nullptr)
+    return (acc > limit) ? 1 : 0;
+  return count_path_sum_exceed(left, acc, limit) + count_path_sum_exceed(right, acc, limit);
+}
+
+
+
+void free_node(Node *owned node) {
+  if (node == nullptr)
+    return;
+  Node tmp = *node;
+  safe_free((void *owned)node);
+}
+
+Node *owned new_node(int val) {
+  return safe_malloc((Node){.val = val, .lhs = nullptr, .rhs = nullptr});
+}
+
+void insert_random(Node *borrow root, Node *owned node) {
+  Node *borrow current = root;
+  while (1) {
+    int dir = rand() & 1;
+    if (dir == 0) {
+      if (current->lhs == nullptr) {
+        current->lhs = node;
+        return;
+      }
+      current = &mut * current->lhs;
+    } else {
+      if (current->rhs == nullptr) {
+        current->rhs = node;
+        return;
+      }
+      current = &mut * current->rhs;
+    }
+  }
+}
+
+int random_value(void) {
+  return (int)(rand() - RAND_MAX / 2);
+}
+
+unsafe int main(void) {
+  const int node_count = 5000;
+  const int passes = 10000;
+  srand((unsigned int)time(NULL) + 17);
+
+  Node *owned root = new_node(random_value());
+  for (int i = 1; i < node_count; i++) {
+    Node *owned node = new_node(random_value());
+    insert_random(&mut * root, node);
+  }
+
+  clock_t start = clock();
+  const Node *borrow view = &const * root;
+int total = 0;
+for (int i = 0; i < passes; i++) {
+  long long limit = (long long)(i * 100);
+  total += count_path_sum_exceed(view, 0, limit);
+}
+  clock_t end = clock();
+  double elapsed = (double)(end - start) / CLOCKS_PER_SEC;
+  printf("tree_path_sum_exceed: nodes=%d passes=%d total=%d time=%.3f s\n",
+         node_count, passes, total, elapsed);
+  free_node(root);
+  return 0;
+}

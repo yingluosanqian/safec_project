@@ -1,0 +1,63 @@
+#include "bishengc_safety.hbs"
+#include <stdio.h>
+#include <time.h>
+
+owned struct Node;
+void free_node(Node *owned node);
+void insert(Node *borrow head, int val);
+void negate_values(Node *borrow head);
+
+owned struct Node {
+public:
+  int val;
+  Node *owned next;
+  ~Node(Node this) { free_node(this.next); }
+};
+
+void free_node(Node *owned node) {
+  if (node == nullptr)
+    return;
+  Node tmp = *node;
+  safe_free((void *owned)node);
+}
+
+void insert(Node *borrow head, int val) {
+  Node init = {.val = val, .next = nullptr};
+  Node *owned new_node = safe_malloc(init);
+  head->next = new_node;
+}
+
+void negate_values(Node *borrow head) {
+  Node *borrow cur = head;
+  while (cur != nullptr) {
+    cur->val = -cur->val;
+    if (cur->next == nullptr)
+      break;
+    cur = &mut * cur->next;
+  }
+}
+
+unsafe int main() {
+  const int iterations = 8000;
+  const int passes = 2000;
+  Node *owned head = safe_malloc((Node){.val = 0, .next = nullptr});
+
+  Node *borrow cursor = &mut * head;
+  for (int i = 0; i < iterations; i++) {
+    insert(&mut * cursor, i);
+    cursor = &mut * cursor->next;
+  }
+
+  clock_t start_update = clock();
+  for (int i = 0; i < passes; i++) {
+    negate_values(&mut * head);
+  }
+  clock_t end_update = clock();
+
+  double update_elapsed = (double)(end_update - start_update) / CLOCKS_PER_SEC;
+  printf("Negated values %d times on %d nodes in %.3f seconds\n",
+         passes, iterations, update_elapsed);
+
+  free_node(head);
+  return 0;
+}

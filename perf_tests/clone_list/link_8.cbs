@@ -1,0 +1,67 @@
+#include "bishengc_safety.hbs"
+#include <stdio.h>
+#include <time.h>
+
+owned struct Node;
+void free_node(Node *owned node);
+void insert(Node *borrow head, int val);
+Node *owned clone_list(const Node *borrow head);
+
+owned struct Node {
+public:
+  int val;
+  Node *owned next;
+  ~Node(Node this) { free_node(this.next); }
+};
+
+void free_node(Node *owned node) {
+  if (node == nullptr)
+    return;
+  Node tmp = *node;
+  safe_free((void *owned)node);
+}
+
+void insert(Node *borrow head, int val) {
+  Node init = {.val = val, .next = nullptr};
+  Node *owned new_node = safe_malloc(init);
+  head->next = new_node;
+}
+
+Node *owned clone_list(const Node *borrow head) {
+  Node *owned copy = safe_malloc((Node){.val = head->val, .next = nullptr});
+  Node *borrow cursor = &mut * copy;
+  const Node *borrow cur = head;
+  while (cur != nullptr) {
+    insert(&mut * cursor, cur->val);
+    cursor = &mut * cursor->next;
+    if (cur->next == nullptr)
+      break;
+    cur = &const * cur->next;
+  }
+  return copy;
+}
+
+unsafe int main() {
+  const int iterations = 7000;
+  Node *owned head = safe_malloc((Node){.val = 0, .next = nullptr});
+
+  Node *borrow cursor = &mut * head;
+  for (int i = 0; i < iterations; i++) {
+    insert(&mut * cursor, i);
+    cursor = &mut * cursor->next;
+  }
+
+  clock_t start_clone = clock();
+  for (int i = 0; i < 5000; i++) {
+    Node *owned copy = clone_list(&const * head);
+    free_node(copy);
+  }
+  clock_t end_clone = clock();
+
+  double elapsed = (double)(end_clone - start_clone) / CLOCKS_PER_SEC;
+  printf("Cloned %d nodes in %.3f seconds\n", iterations, elapsed);
+
+//   free_node(copy);
+  free_node(head);
+  return 0;
+}

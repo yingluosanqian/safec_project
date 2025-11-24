@@ -1,0 +1,66 @@
+#include "bishengc_safety.hbs"
+#include <stdio.h>
+#include <time.h>
+
+owned struct Node;
+void free_node(Node *owned node);
+void insert(Node *borrow head, int val);
+int count_nodes(const Node *borrow head);
+
+owned struct Node {
+public:
+  int val;
+  Node *owned next;
+  ~Node(Node this) { free_node(this.next); }
+};
+
+void free_node(Node *owned node) {
+  if (node == nullptr)
+    return;
+  Node tmp = *node;
+  safe_free((void *owned)node);
+}
+
+void insert(Node *borrow head, int val) {
+  Node init = {.val = val, .next = nullptr};
+  Node *owned new_node = safe_malloc(init);
+  head->next = new_node;
+}
+
+int count_nodes(const Node *borrow head) {
+  int count = 0;
+  const Node *borrow cur = head;
+  while (cur != nullptr) {
+    count++;
+    if (cur->next == nullptr)
+      break;
+    cur = &const * cur->next;
+  }
+  return count;
+}
+
+unsafe int main() {
+  const int iterations = 5000;
+  const int passes = 5000;
+  Node *owned head = safe_malloc((Node){.val = 0, .next = nullptr});
+
+  Node *borrow cursor = &mut * head;
+  for (int i = 0; i < iterations; i++) {
+    insert(&mut * cursor, i);
+    cursor = &mut * cursor->next;
+  }
+
+  clock_t start_count = clock();
+  int last = 0;
+  for (int i = 0; i < passes; i++) {
+    last = count_nodes(&const * head);
+  }
+  clock_t end_count = clock();
+
+  double elapsed = (double)(end_count - start_count) / CLOCKS_PER_SEC;
+  printf("Counted %d nodes (%d passes) in %.3f seconds\n",
+         last, passes, elapsed);
+
+  free_node(head);
+  return 0;
+}

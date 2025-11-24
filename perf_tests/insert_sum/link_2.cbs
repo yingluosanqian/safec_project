@@ -1,0 +1,71 @@
+#include "bishengc_safety.hbs"
+#include <stdio.h>
+#include <time.h>
+
+owned struct Node;
+void free_node(Node *owned node);
+void insert(Node *borrow head, int val);
+int sum_list(const Node *borrow head);
+
+owned struct Node {
+public:
+  int val;
+  Node *owned next;
+  ~Node(Node this) { free_node(this.next); }
+};
+
+void free_node(Node *owned node) {
+  if (node == nullptr)
+    return;
+  Node tmp = *node;
+  safe_free((void *owned)node);
+}
+
+void insert(Node *borrow head, int val) {
+  Node init = {.val = val, .next = nullptr};
+  Node *owned new_node = safe_malloc(init);
+  head->next = new_node;
+}
+
+int sum_list(const Node *borrow head) {
+  int sum = 0;
+  const Node *borrow cur = head;
+  while (cur != nullptr) {
+    sum += cur->val;
+    if (cur->next == nullptr)
+      break;
+    cur = &const * cur->next;
+  }
+  return sum;
+}
+
+unsafe int main() {
+  const int iterations = 5000;
+  const int passes = 10000;
+  Node *owned head = safe_malloc((Node){.val = 0, .next = nullptr});
+
+  clock_t start_insert = clock();
+  Node *borrow cursor = &mut * head;
+  for (int i = 0; i < iterations; i++) {
+    insert(&mut * cursor, i);
+    cursor = &mut * cursor->next;
+  }
+  clock_t end_insert = clock();
+
+  clock_t start_sum = clock();
+  int total = 0;
+  for (int i = 0; i < passes; i++) {
+    total += sum_list(&const * head);
+  }
+  clock_t end_sum = clock();
+
+  double insert_elapsed = (double)(end_insert - start_insert) / CLOCKS_PER_SEC;
+  double sum_elapsed = (double)(end_sum - start_sum) / CLOCKS_PER_SEC;
+
+  printf("Inserted %d nodes in %.3f seconds\n", iterations, insert_elapsed);
+  printf("Summed list %d times (total=%d) in %.3f seconds\n",
+         passes, total, sum_elapsed);
+
+  free_node(head);
+  return 0;
+}

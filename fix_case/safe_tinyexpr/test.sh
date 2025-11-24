@@ -1,0 +1,21 @@
+clang -lm example.cbs tinyexpr.cbs \
+/root/llvm-project/libcbs/src/hash/sip.cbs \
+/root/llvm-project/libcbs/src/string/string.cbs \
+/root/llvm-project/libcbs/src/raw_table/raw_table.cbs \
+/root/llvm-project/libcbs/src/bishengc_safety/bishengc_safety.cbs \
+/root/llvm-project/libcbs/src/scheduler/scheduler.cbs \
+-I/root/llvm-project/libcbs/src/string \
+-I/root/llvm-project/libcbs/src/hash \
+-I/root/llvm-project/libcbs/src/raw_vec \
+-I/root/llvm-project/libcbs/src/cell \
+-I/root/llvm-project/libcbs/src/string \
+-I/root/llvm-project/libcbs/src/raw_table \
+-I/root/llvm-project/libcbs/src/vec \
+-I/root/llvm-project/libcbs/src/map \
+-I/root/llvm-project/libcbs/src/rc \
+-I/root/llvm-project/libcbs/src/result \
+-I/root/llvm-project/libcbs/src/list \
+-I/root/llvm-project/libcbs/src/option \
+-I/root/llvm-project/libcbs/src/bishengc_safety \
+-I/root/llvm-project/libcbs/src/scheduler \
+-o example

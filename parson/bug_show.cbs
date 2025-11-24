@@ -1,0 +1,41 @@
+#include "bishengc_safety.hbs"
+#include "parson.hbs"
+#include <stdio.h>
+
+safe JSON_Value       JSON_Value::new(void);
+safe void               JSON_Object::add (JSON_Object* borrow this, String name, JSON_Value value);
+
+// 复现 cJSON/bug_show.c 的逻辑，展示从一个对象中“拆下”成员再添加到另一个对象。
+// 这里通过 JSON_Object::remove + JSON_Object::add 来模拟 detach+add 的过程。
+unsafe int main() {
+    // 构造示例 JSON：{ "stuff": { "FOO": { "name": "foo_1" } } }
+    String json_text = String::from("{ \"stuff\": { \"FOO\": { \"name\": \"foo_1\" } } }");
+
+    JSON_Value root = JSON_Value::new();
+    root.json_parse_string(&const json_text);
+
+    JSON_Object* borrow root_object = root.get_object();
+    String stuff_key = String::from("stuff");
+    JSON_Object* borrow stuff = root_object->get_object(&const stuff_key);
+
+    // 先 borrow 原始字段的值
+    String foo_key_for_lookup = String::from("FOO");
+    JSON_Value* borrow foo_slot = stuff->get_value(&const foo_key_for_lookup);
+
+    // 把值 move 出来并从 stuff 中移除
+    JSON_Value foo_value = JSON_Value::new();
+    safe_swap(foo_slot, &mut foo_value);
+    stuff->remove(&const foo_key_for_lookup);
+
+    // 构造 result 对象，并用同名 key 重新添加
+    JSON_Value result_value = JSON_Value::new();
+    result_value.init_object();
+    JSON_Object* borrow result = result_value.get_object();
+    String foo_key_for_insert = String::from("FOO");
+    result->add(foo_key_for_insert, foo_value);
+
+    printf("Merged result: ");
+    json_dump(&mut result_value);
+    printf("\n");
+    return 0;
+}

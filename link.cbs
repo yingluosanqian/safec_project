@@ -1,0 +1,44 @@
+
+
+#include "bishengc_safety.hbs"
+#include "option.hbs"
+#include "vec.hbs"
+#include <bsc_type_traits.hbs>
+#include <stdio.h>
+
+owned struct Node;
+void free_node(Node *owned node);
+
+owned struct Node {
+public:
+  int val;
+  Node *owned next;
+
+  ~Node(Node this) { free_node(this.next); }
+};
+
+void free_node(Node *owned node) {
+  if (node == nullptr)
+    return;
+  Node tmp = *node;
+  safe_free((void *owned)node);
+}
+
+void print_link(const Node *borrow p) {
+  if (p == nullptr)
+    return;
+  printf("val: %d\n", p->val);
+  print_link(&const * p->next);
+}
+
+unsafe int main() {
+
+  Node *owned p = safe_malloc((Node){.val = 1, .next = nullptr});
+  Node *owned p2 = safe_malloc((Node){.val = 2, .next = p});
+  
+  print_link(&const *p2);
+
+  free_node(p2);
+
+  return 0;
+}

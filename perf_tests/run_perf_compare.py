@@ -11,27 +11,27 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent
 
+LLVM_SRC = os.environ.get("LLVM_SRC")
+LLVM_BUILD = os.environ.get("LLVM_BUILD")
+
 BSC_DEFAULT_ARGS = [
-    "-I/opt/compiler/llvm-project/libcbs/src/string",
-    "-I/opt/compiler/llvm-project/libcbs/src/hash",
-    "-I/opt/compiler/llvm-project/libcbs/src/raw_vec",
-    "-I/opt/compiler/llvm-project/libcbs/src/cell",
-    "-I/opt/compiler/llvm-project/libcbs/src/raw_table",
-    "-I/opt/compiler/llvm-project/libcbs/src/vec",
-    "-I/opt/compiler/llvm-project/libcbs/src/map",
-    "-I/opt/compiler/llvm-project/libcbs/src/rc",
-    "-I/opt/compiler/llvm-project/libcbs/src/result",
-    "-I/opt/compiler/llvm-project/libcbs/src/list",
-    "-I/opt/compiler/llvm-project/libcbs/src/option",
-    "-I/opt/compiler/llvm-project/libcbs/src/bishengc_safety",
-    "-I/opt/compiler/llvm-project/libcbs/src/scheduler",
+    f"-I{LLVM_BUILD}/libcbs/src/string",
+    f"-I{LLVM_BUILD}/libcbs/src/hash",
+    f"-I{LLVM_BUILD}/libcbs/src/raw_vec",
+    f"-I{LLVM_BUILD}/libcbs/src/cell",
+    f"-I{LLVM_BUILD}/libcbs/src/raw_table",
+    f"-I{LLVM_BUILD}/libcbs/src/vec",
+    f"-I{LLVM_BUILD}/libcbs/src/map",
+    f"-I{LLVM_BUILD}/libcbs/src/rc",
+    f"-I{LLVM_BUILD}/libcbs/src/result",
+    f"-I{LLVM_BUILD}/libcbs/src/list",
+    f"-I{LLVM_BUILD}/libcbs/src/option",
+    f"-I{LLVM_BUILD}/libcbs/src/bishengc_safety",
     "-L/opt/compiler/llvm-project/build/lib/",
-    "-lstdcbs",
-    "/opt/compiler/llvm-project/libcbs/src/hash/sip.cbs",
-    "/opt/compiler/llvm-project/libcbs/src/string/string.cbs",
-    "/opt/compiler/llvm-project/libcbs/src/raw_table/raw_table.cbs",
-    "/opt/compiler/llvm-project/libcbs/src/bishengc_safety/bishengc_safety.cbs",
-    "/opt/compiler/llvm-project/libcbs/src/scheduler/scheduler.cbs",
+    f"{LLVM_SRC}/libcbs/src/hash/sip.cbs",
+    f"{LLVM_SRC}/libcbs/src/string/string.cbs",
+    f"{LLVM_SRC}/libcbs/src/raw_table/raw_table.cbs",
+    f"{LLVM_SRC}/libcbs/src/bishengc_safety/bishengc_safety.cbs",
 ]
 
 
